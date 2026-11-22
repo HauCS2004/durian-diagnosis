@@ -1,0 +1,15 @@
+# Phiên bản transformers giữ đúng như notebook Kaggle (4.57.1).
+# Nếu bitsandbytes hoặc torch báo lỗi tương thích, chỉnh lại phiên bản cho khớp.
+torch==2.6.0
+torchvision==0.21.0   # bộ xử lý của Qwen2.5-VL cần torchvision (Kaggle có sẵn, Modal thì không)
+transformers==4.57.1
+peft<1.0             # PEFT 1.0 sẽ bỏ hỗ trợ transformers 4.x
+accelerate
+bitsandbytes>=0.45
+sentence-transformers
+qdrant-client
+pillow
+numpy
+huggingface_hub
+fastapi[standard]==0.115.*
+python-multipart
