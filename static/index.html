@@ -232,7 +232,7 @@ function render(d) {
   h += sec("🍃", "Triệu chứng", list(s.trieu_chung));
   if (!healthy) {
     h += sec("⚙️", "Nguyên nhân", list(s.nguyen_nhan));
-    h += sec("➕", "Điều trị", list(s.dieu_tri) + `<p class="small" style="margin:6px 0 0">Chỉ nêu hoạt chất có trong tài liệu. Đọc kỹ nhãn thuốc và hỏi cán bộ kỹ thuật địa phương trước khi dùng.</p>`);
+    h += sec("➕", "Điều trị", list(s.dieu_tri) + `<p class="small" style="margin:6px 0 0">⚠️ Chỉ nêu hoạt chất có trong tài liệu, phần lớn lấy từ trang của doanh nghiệp. Hệ thống chưa kiểm tra hoạt chất nào được đăng ký dùng riêng cho sầu riêng. Chỉ dùng thuốc có đăng ký cho sầu riêng, đọc kỹ nhãn thuốc và hỏi cán bộ kỹ thuật địa phương trước khi dùng.</p>`);
   }
   h += sec("🛡️", healthy ? "Chăm sóc và phòng bệnh" : "Phòng ngừa", list(s.phong_ngua));
   if (d.citations && d.citations.length) h += sec("📚", "Nguồn tham khảo", srcList(d.citations));
