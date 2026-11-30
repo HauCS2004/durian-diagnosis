@@ -172,7 +172,10 @@ class DurianPipeline:
         probs = self.class_probs(img)
         order = np.argsort(-probs)
         cls = vlm_label_to_class(label)
-        conf = float(probs.max())
+        idx_of = {cid: i for i, cid in enumerate(C.CLASS_ID.values())}
+        if cls is None:                      # nhãn sinh ra không quy được về lớp nào -> lấy lớp có xác suất cao nhất
+            cls = list(C.CLASS_ID.values())[int(order[0])]
+        conf = float(probs[idx_of[cls]])     # độ tin cậy của chính nhãn VLM sinh ra (Thuật toán 3.2), không phải max
         return {
             "label": label,
             "class_id": cls,
