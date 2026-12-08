@@ -50,7 +50,7 @@ def download_models():
     cpu=2.0,                # mặc định Modal cấp rất ít CPU, nạp model sẽ cực chậm
     memory=24576,           # 24 GB RAM: nạp model 7B rồi nén 4-bit cần nhiều RAM
     volumes={"/models": models_vol, "/cache": cache_vol},
-    scaledown_window=300,   # 5 phút không có ai dùng thì tắt GPU
+    scaledown_window=1800,   # 30 phút không có ai dùng thì tắt GPU
     timeout=900,
     max_containers=1,       # tối đa 1 GPU chạy cùng lúc, tránh tốn tiền ngoài ý muốn
 )
@@ -83,7 +83,7 @@ class Pipeline:
         return self.p.ask(vlm, question)
 
 
-@app.function(image=web_image, scaledown_window=300, timeout=900)   # lần đầu GPU nạp model mất vài phút
+@app.function(image=web_image, scaledown_window=1800, timeout=900)   # lần đầu GPU nạp model mất vài phút
 @modal.asgi_app()
 def web():
     from app.api import create_app
