@@ -190,6 +190,13 @@ class DurianPipeline:
 
     # ------------------------------------------------------------------ LLM
     def _load_llm(self):
+        self.vllm = None
+        if C.LLM_BACKEND == "vllm":
+            from .llm_vllm import VLLMClient
+
+            self.vllm = VLLMClient(C.VLLM_URL)
+            self.vllm.wake()   # bật server sớm, không chờ
+            return
         from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessor, LogitsProcessorList
         from transformers.models.gpt2.tokenization_gpt2 import bytes_to_unicode
 
@@ -230,6 +237,8 @@ class DurianPipeline:
         return self.llm_tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
 
     def run_llm(self, system, user, max_new_tokens=C.LLM_MAX_NEW_TOKENS):
+        if self.vllm:
+            return self._clean(self.vllm.generate(system, [user], max_new_tokens)[0])
         inp = self.llm_tok(self._prompt(system, user), return_tensors="pt").to(f"cuda:{self.dev_llm}")
         with torch.no_grad():
             out = self.llm.generate(**inp, max_new_tokens=max_new_tokens, do_sample=False,
@@ -239,6 +248,8 @@ class DurianPipeline:
 
     def run_llm_batch(self, system, users, max_new_tokens=C.SECTION_MAX_NEW_TOKENS):
         """Viết nhiều mục trong một lượt generate (đệm bên trái). Thiếu bộ nhớ GPU thì chạy lần lượt."""
+        if self.vllm:
+            return [self._clean(a) for a in self.vllm.generate(system, users, max_new_tokens)]
         tok = self.llm_tok
         old = tok.padding_side
         tok.padding_side = "left"

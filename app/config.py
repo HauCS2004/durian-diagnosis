@@ -16,6 +16,11 @@ EMB_NAME = "BAAI/bge-m3"
 RERANK_NAME = "BAAI/bge-reranker-v2-m3"
 LLM_NAME = "Qwen/Qwen2.5-7B-Instruct"
 
+# ---------- Cách chạy LLM ----------
+# "hf": model.generate() trong cùng GPU (mặc định, như bài báo) | "vllm": gọi server ở inference/vllm_server.py
+LLM_BACKEND = os.environ.get("LLM_BACKEND", "hf")
+VLLM_URL = os.environ.get("VLLM_URL", "")
+
 # ---------- Tham số (cấu hình C3: dense + reranker) ----------
 TOP_K = 5                 # số đoạn đưa vào LLM
 N_CAND = 20               # số ứng viên đưa vào reranker

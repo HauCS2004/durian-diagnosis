@@ -5,20 +5,33 @@
 
 Cú pháp Modal có thể đổi theo phiên bản; nếu lỗi, đối chiếu với docs tại modal.com/docs.
 """
+import os
+
 import modal
 
-APP_NAME = "durian-diagnosis"
-GPU = "T4"   
+# Đặt biến môi trường lúc deploy để tạo bản thử nghiệm riêng, không đụng demo đang chạy.
+# Không đặt gì thì deploy đúng như cũ (T4 + model.generate).
+APP_NAME = os.environ.get("APP_NAME", "durian-diagnosis")
+GPU = os.environ.get("PIPELINE_GPU", "T4")
+LLM_BACKEND = os.environ.get("LLM_BACKEND", "hf")
+VLLM_URL = os.environ.get("VLLM_URL", "")
+USE_VLLM = LLM_BACKEND == "vllm"
+if USE_VLLM and not VLLM_URL:
+    raise SystemExit("LLM_BACKEND=vllm thì phải đặt thêm VLLM_URL")
+DEPLOY_ENV = {"APP_NAME": APP_NAME, "PIPELINE_GPU": GPU, "LLM_BACKEND": LLM_BACKEND, "VLLM_URL": VLLM_URL}
 
 app = modal.App(APP_NAME)
 
 models_vol = modal.Volume.from_name("durian-models", create_if_missing=True)   # chứa LoRA adapter
 cache_vol = modal.Volume.from_name("durian-hf-cache", create_if_missing=True)  # cache model Hugging Face
 
+gpu_base = modal.Image.debian_slim(python_version="3.11").pip_install_from_requirements("requirements.txt")
+if USE_VLLM:
+    gpu_base = gpu_base.pip_install("openai>=1.76,<3")
+
 gpu_image = (
-    modal.Image.debian_slim(python_version="3.11")
-    .pip_install_from_requirements("requirements.txt")
-    .env({"HF_HOME": "/cache/hf", "ADAPTER_PATH": "/models/qwen2.5-vl-durian-neutral"})
+    gpu_base
+    .env({"HF_HOME": "/cache/hf", "ADAPTER_PATH": "/models/qwen2.5-vl-durian-neutral", **DEPLOY_ENV})
     .add_local_dir("data", "/root/data")
     .add_local_python_source("app")
 )
@@ -26,6 +39,7 @@ gpu_image = (
 web_image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("fastapi[standard]==0.115.*", "python-multipart")
+    .env(DEPLOY_ENV)
     .add_local_dir("static", "/root/static")
     .add_local_python_source("app")
 )
@@ -50,7 +64,8 @@ def download_models():
     cpu=2.0,                # mặc định Modal cấp rất ít CPU, nạp model sẽ cực chậm
     memory=24576,           # 24 GB RAM: nạp model 7B rồi nén 4-bit cần nhiều RAM
     volumes={"/models": models_vol, "/cache": cache_vol},
-    scaledown_window=1800,   # 30 phút không có ai dùng thì tắt GPU
+    secrets=[modal.Secret.from_name("vllm-key", required_keys=["VLLM_API_KEY"])] if USE_VLLM else [],
+    scaledown_window=300 if USE_VLLM else 1800,   # rảnh 5 phút (thử nghiệm) / 30 phút (demo) thì tắt GPU
     timeout=900,
     max_containers=1,       # tối đa 1 GPU chạy cùng lúc, tránh tốn tiền ngoài ý muốn
 )
