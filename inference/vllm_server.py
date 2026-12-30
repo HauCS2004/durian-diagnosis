@@ -1,15 +1,17 @@
-"""Chạy Qwen2.5-7B-Instruct-AWQ bằng vLLM trên Modal.
+"""Chạy Qwen2.5-7B-Instruct bằng vLLM trên Modal.
 
 Tạo khoá 1 lần:  modal secret create vllm-key VLLM_API_KEY=<chuoi-ngau-nhien-dai>
 Deploy:          modal deploy inference/vllm_server.py
 Tắt hẳn:         modal app stop qwen-vllm
 """
+import os
 import subprocess
 from pathlib import Path
 
 import modal
 
-MODEL = "Qwen/Qwen2.5-7B-Instruct-AWQ"
+# Đổi bản nén khi deploy, ví dụ: $env:VLLM_MODEL="Qwen/Qwen2.5-7B-Instruct-GPTQ-Int8"
+MODEL = os.environ.get("VLLM_MODEL", "Qwen/Qwen2.5-7B-Instruct-GPTQ-Int8")
 PORT = 8000
 MINUTES = 60
 
@@ -19,7 +21,7 @@ image = (
     )
     .entrypoint([])
     .uv_pip_install("vllm==0.21.0", "transformers==5.8.1")
-    .env({"VLLM_LOG_STATS_INTERVAL": "1", "PYTHONPATH": "/root"})  # in mức dùng KV cache mỗi giây
+    .env({"VLLM_LOG_STATS_INTERVAL": "1", "PYTHONPATH": "/root", "VLLM_MODEL": MODEL})  # in mức dùng KV cache mỗi giây
     .add_local_file(Path(__file__).parent / "ban_cjk.py", "/root/ban_cjk.py")
 )
 
@@ -57,6 +59,7 @@ class Server:
                 "--port", str(PORT),
                 "--max-model-len", "8192",
                 "--gpu-memory-utilization", "0.9",
+                "--max-num-seqs", "32",  # đủ cho ~29 request 8K; giảm bước CUDA graph lúc khởi động
                 "--enable-auto-tool-choice",
                 "--tool-call-parser", "hermes",
                 "--logits-processors", "ban_cjk:BanCJK",
